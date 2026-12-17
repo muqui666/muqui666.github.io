@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>阳光跑</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", STHeiti, "Microsoft Yahei", Tahoma, Simsun, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .page {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column;
+        }
+        .page.active {
+            display: flex;
+        }
+
+        /* ================= 界面二：锻炼记录 ================= */
+        #recordPage {
+            background-color: #f5f6f8;
+        }
+
+        .blue-header {
+            background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
+            color: white;
+            padding-top: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-bar {
+            display: flex;
+            align-items: center;
+            height: 48px;
+            padding: 0 16px;
+            position: relative;
+        }
+
+        .back-btn {
+            font-size: 28px;
+            line-height: 1;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .nav-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 10px 0;
+            font-size: 16px;
+        }
+
+        .tab-item {
+            padding: 10px 4px;
+            color: rgba(255, 255, 255, 0.75);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .tab-item.active {
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .tab-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: #fff;
+            border-radius: 2px;
+        }
+
+        .record-list {
+            padding: 12px 12px 80px;
+        }
+
+        .month-card {
+            background-color: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+        }
+
+        .month-header {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .month-title {
+            font-size: 20px;
+            font-weight: 500;
+            color: #111;
+            margin-bottom: 10px;
+        }
+
+        .month-summary {
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            gap: 16px;
+        }
+
+        .arrow-icon {
+            position: absolute;
+            right: 18px;
+            bottom: 18px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 7px solid #444;
+            transition: transform 0.2s;
+        }
+
+        .month-card.collapsed .arrow-icon {
+            transform: rotate(180deg);
+        }
+
+        .month-card.collapsed .month-body {
+            display: none;
+        }
+
+        .month-body {
+            background-color: #f7f7f7;
+            padding: 14px 16px;
+        }
+
+        .record-item {
+            margin-bottom: 16px;
+        }
+        .record-item:last-child {
+            margin-bottom: 4px;
+        }
+
+        .record-top {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .run-icon {
+            width: 38px;
+            height: 38px;
+            background-color: #65c435;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .run-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: #fff;
+        }
+
+        .record-name-time {
+            font-size: 15px;
+            color: #888;
+        }
+
+        .record-metrics {
+            display: flex;
+            justify-content: space-between;
+            padding-left: 50px;
+            padding-right: 8px;
+            font-size: 15px;
+            color: #222;
+        }
+
+        .metric {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .flag-icon { color: #1677ff; font-size: 14px; }
+        .clock-icon { color: #52c41a; font-size: 14px; }
+        .step-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background-color: #1677ff;
+            color: #fff;
+            border-radius: 50%;
+            font-size: 10px;
+            text-align: center;
+            line-height: 16px;
+        }
+
+        .floating-help {
+            position: fixed;
+            right: 16px;
+            bottom: 120px;
+            width: 56px;
+            height: 56px;
+            background: rgba(200, 200, 200, 0.75);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #fff;
+            z-index: 90;
+            backdrop-filter: blur(2px);
+        }
+
+        /* ================= 界面一：阳光跑主页 ================= */
+        #mainPage {
+            background: linear-gradient(180deg, #10b981 0%, #05b27c 100%);
+        }
+
+        .main-header {
+            color: #fff;
+            padding-top: 10px;
+        }
+
+        .main-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 48px;
+            padding: 0 16px;
+            position: relative;
+        }
+
+        .main-nav-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #fff;
+        }
+
+        .settings-icon {
+            font-size: 22px;
+            margin-left: auto;
+            cursor: pointer;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 18px 10px 22px;
+            text-align: center;
+        }
+
+        .stat-box {
+            flex: 1;
+        }
+
+        .stat-num {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+        .stat-num:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 4px;
+        }
+        .stat-label:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .user-info-bar {
+            background-color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+        }
+
+        .user-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background-color: #6c7ae0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+
+        .user-name, .user-id {
+            font-size: 16px;
+            color: #111;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+            background-color: #e8f4f2;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .weather-bar {
+            padding: 10px 14px;
+            color: #05b27c;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .gps-badge {
+            background: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .mock-map {
+            flex: 1;
+            position: relative;
+            background: 
+                linear-gradient(90deg, transparent 45%, #dbe7e5 45%, #dbe7e5 52%, transparent 52%),
+                linear-gradient(0deg, transparent 30%, #dbe7e5 30%, #dbe7e5 36%, transparent 36%),
+                linear-gradient(0deg, transparent 65%, #dbe7e5 65%, #dbe7e5 70%, transparent 70%),
+                #eef6f5;
+            min-height: 320px;
+        }
+
+        .building-tag {
+            position: absolute;
+            top: 16%;
+            left: 20%;
+            background: #fff;
+            color: #4e6ef2;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .location-marker {
+            position: absolute;
+            top: 48%;
+            left: 45%;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pin-blue {
+            width: 16px;
+            height: 16px;
+            background: #4e7ca8;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+        }
+
+        .pin-green-circle {
+            width: 46px;
+            height: 46px;
+            background: rgba(16, 185, 129, 0.25);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pin-green-inner {
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border: 4px solid #10b981;
+            border-radius: 50%;
+        }
+
+        .map-controls {
+            position: absolute;
+            right: 14px;
+            bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #ccc;
+        }
+
+        .map-btn {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #333;
+        }
+        .map-btn:first-child { border-bottom: 1px solid #ccc; }
+
+        .bottom-panel {
+            background: #fff;
+            padding: 16px 20px 30px;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #05b27c;
+            cursor: pointer;
+        }
+
+        .circle-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #10b981;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .run-big-btn {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 4px solid #6ee7b7;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+        }
+
+        .tips-text {
+            font-size: 12px;
+            color: #333;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 界面一：主页（阳光跑） ================= -->
+    <div id="mainPage" class="page active">
+        <div class="main-header">
+            <div class="main-nav">
+                <span class="back-btn" onclick="alert('返回上一级')">‹</span>
+                <div class="main-nav-title">阳光跑</div>
+                <div class="settings-icon">⚙️</div>
+            </div>
+
+            <div class="stats-row">
+                <!-- 点击数字可修改有效次数 -->
+                <div class="stat-box">
+                    <div class="stat-num" id="statCount" onclick="editStat('count')">4</div>
+                    <div class="stat-label" onclick="editStat('count')">有效次数</div>
+                </div>
+                <!-- 点击数字可修改有效里程；点击下方文字进入记录页 -->
+                <div class="stat-box">
+                    <div class="stat-num" id="statDistance" onclick="editStat('distance')">8.18</div>
+                    <div class="stat-label" onclick="goToRecordPage()">有效里程 (km) ›</div>
+                </div>
+                <!-- 点击数字可修改有效时间 -->
+                <div class="stat-box">
+                    <div class="stat-num" id="statTime" onclick="editStat('time')">1.09</div>
+                    <div class="stat-label" onclick="editStat('time')">有效时间 (h)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="user-info-bar">
+            <div class="user-left">
+                <div class="avatar">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
+                    </svg>
+                </div>
+                <div class="user-name">黄睦奇</div>
+            </div>
+            <div class="user-id">25203090112</div>
+        </div>
+
+        <div class="map-container">
+            <div class="weather-bar">
+                <div>2026-12-17 16:25:13 发布天气:小雨</div>
+                <div class="gps-badge">
+                    <span style="color:#10b981;">GPS</span>
+                    <span style="color:#10b981;">▮▮▮</span>
+                </div>
+            </div>
+
+            <div class="mock-map">
+                <div class="building-tag">3栋</div>
+                <div class="location-marker">
+                    <div class="pin-blue"></div>
+                    <span style="color:#666; font-size:14px; font-weight:bold;">实训中心</span>
+                    <div class="pin-green-circle">
+                        <div class="pin-green-inner"></div>
+                    </div>
+                </div>
+                <div class="map-controls">
+                    <div class="map-btn">+</div>
+                    <div class="map-btn">−</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-panel">
+            <div class="action-row">
+                <div class="action-btn" onclick="goToRecordPage()">
+                    <div class="circle-icon">?</div>
+                    <div>查看锻炼说明</div>
+                </div>
+                <div class="run-big-btn">
+                    <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#fff" stroke-width="2">
+                        <circle cx="15" cy="4" r="2" fill="#fff"/>
+                        <path d="M9 19l2-6-3-2 2-4 4 2 3 4"/>
+                        <path d="M11 13l4 2 2 4"/>
+                    </svg>
+                </div>
+                <div class="action-btn" onclick="alert('运动权限已开启')">
+                    <div class="circle-icon">🛡️</div>
+                    <div>设置运动权限</div>
+                </div>
+            </div>
+
+            <div class="tips-text">
+                1、为了准确记录你的运动数据，请确保相关手机权限已打开，可点击上面【设置运动权限】进行设置。<br>
+                2、如果身体不适，请勿锻炼，以免给您带来更大伤害。
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 界面二：锻炼记录 ================= -->
+    <div id="recordPage" class="page">
+        <div class="blue-header">
+            <div class="nav-bar">
+                <div class="back-btn" onclick="goToMainPage()">‹</div>
+                <div class="nav-title">锻炼记录</div>
+            </div>
+            <div class="tabs">
+                <div class="tab-item">总体概况</div>
+                <div class="tab-item active">有效记录</div>
+                <div class="tab-item">无效记录</div>
+            </div>
+        </div>
+
+        <div class="record-list">
+            <!-- 2026年12月（默认展开，包含5次记录） -->
+            <div class="month-card" id="dec2026Card">
+                <div class="month-header" onclick="toggleMonth('dec2026Card')">
+                    <div class="month-title">2026年12月</div>
+                    <div class="month-summary">
+                        <span id="decTotalDist">10.20公里</span>
+                        <span id="decTotalTime">00:70:15</span>
+                        <span>5次</span>
+                    </div>
+                    <div class="arrow-icon"></div>
+                </div>
+                <div class="month-body" id="dec2026Body"></div>
+            </div>
+
+            <!-- 2026年10月 -->
+            <div class="month-card collapsed">
+                <div class="month-header" onclick="toggleMonth(this.parentElement)">
+                    <div class="month-title">2026年10月</div>
+                    <div class="month-summary">
+                        <span>6.10公里</span>
+                        <span>00:51:00</span>
+                        <span>3次</span>
+                    </div>
+                    <div class="arrow-icon"></div>
+                </div>
+                <div class="month-body">
+                    <div class="record-item">
+                        <div class="record-top">
+                            <div class="run-icon"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg></div>
+                            <div class="record-name-time">阳光跑 2026-10-22 17:35:20</div>
+                        </div>
+                        <div class="record-metrics">
+                            <div class="metric"><span class="flag-icon">⚑</span> 2.05公里</div>
+                            <div class="metric"><span class="clock-icon">🕒</span> 00:16:50</div>
+                            <div class="metric"><span class="step-icon">👟</span> 2040步</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2026年06月 -->
+            <div class="month-card collapsed">
+                <div class="month-header" onclick="toggleMonth(this.parentElement)">
+                    <div class="month-title">2026年06月</div>
+                    <div class="month-summary">
+                        <span>2.05公里</span>
+                        <span>00:15:54</span>
+                        <span>1次</span>
+                    </div>
+                    <div class="arrow-icon"></div>
+                </div>
+                <div class="month-body">
+                    <div class="record-item">
+                        <div class="record-top">
+                            <div class="run-icon"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg></div>
+                            <div class="record-name-time">阳光跑 2026-06-15 18:10:05</div>
+                        </div>
+                        <div class="record-metrics">
+                            <div class="metric"><span class="flag-icon">⚑</span> 2.05公里</div>
+                            <div class="metric"><span class="clock-icon">🕒</span> 00:15:54</div>
+                            <div class="metric"><span class="step-icon">👟</span> 2054步</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2026年04月 -->
+            <div class="month-card collapsed">
+                <div class="month-header" onclick="toggleMonth(this.parentElement)">
+                    <div class="month-title">2026年04月</div>
+                    <div class="month-summary">
+                        <span>2.03公里</span>
+                        <span>00:15:16</span>
+                        <span>1次</span>
+                    </div>
+                    <div class="arrow-icon"></div>
+                </div>
+                <div class="month-body">
+                    <div class="record-item">
+                        <div class="record-top">
+                            <div class="run-icon"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg></div>
+                            <div class="record-name-time">阳光跑 2026-04-12 17:20:33</div>
+                        </div>
+                        <div class="record-metrics">
+                            <div class="metric"><span class="flag-icon">⚑</span> 2.03公里</div>
+                            <div class="metric"><span class="clock-icon">🕒</span> 00:15:16</div>
+                            <div class="metric"><span class="step-icon">👟</span> 2020步</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2025年12月 -->
+            <div class="month-card collapsed">
+                <div class="month-header" onclick="toggleMonth(this.parentElement)">
+                    <div class="month-title">2025年12月</div>
+                    <div class="month-summary">
+                        <span>44.66公里</span>
+                        <span>05:06:35</span>
+                        <span>19次</span>
+                    </div>
+                    <div class="arrow-icon"></div>
+                </div>
+                <div class="month-body">
+                    <div class="record-item">
+                        <div class="record-top">
+                            <div class="run-icon"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg></div>
+                            <div class="record-name-time">阳光跑 2025-12-28 17:05:12</div>
+                        </div>
+                        <div class="record-metrics">
+                            <div class="metric"><span class="flag-icon">⚑</span> 2.35公里</div>
+                            <div class="metric"><span class="clock-icon">🕒</span> 00:15:10</div>
+                            <div class="metric"><span class="step-icon">👟</span> 2340步</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2025年11月 -->
+            <div class="month-card collapsed">
+                <div class="month-header" onclick="toggleMonth(this.parentElement)">
+                    <div class="month-title">2025年11月</div>
+                    <div class="month-summary">
+                        <span>8.81公里</span>
+                        <span>01:19:21</span>
+                        <span>3次</span>
+                    </div>
+                    <div class="arrow-icon"></div>
+                </div>
+                <div class="month-body">
+                    <div class="record-item">
+                        <div class="record-top">
+                            <div class="run-icon"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg></div>
+                            <div class="record-name-time">阳光跑 2025-11-20 17:45:00</div>
+                        </div>
+                        <div class="record-metrics">
+                            <div class="metric"><span class="flag-icon">⚑</span> 2.93公里</div>
+                            <div class="metric"><span class="clock-icon">🕒</span> 00:26:27</div>
+                            <div class="metric"><span class="step-icon">👟</span> 2930步</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="floating-help">
+            <span style="font-size:18px;">👆</span>
+            <span>帮助中心</span>
+        </div>
+    </div>
+
+    <script>
+        // 保存全局里程与时间，方便同步12月汇总
+        let currentDistance = 8.18;
+        let currentTime = 1.09;
+
+        function goToRecordPage() {
+            document.getElementById('mainPage').classList.remove('active');
+            document.getElementById('recordPage').classList.add('active');
+            renderDecemberRecords();
+            window.scrollTo(0, 0);
+        }
+
+        function goToMainPage() {
+            document.getElementById('recordPage').classList.remove('active');
+            document.getElementById('mainPage').classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function toggleMonth(cardEl) {
+            cardEl.classList.toggle('collapsed');
+        }
+
+        // 修改三个指标
+        function editStat(type) {
+            let currentVal, label;
+            if (type === 'count') {
+                currentVal = document.getElementById('statCount').innerText;
+                label = '请输入有效次数';
+            } else if (type === 'distance') {
+                currentVal = document.getElementById('statDistance').innerText;
+                label = '请输入有效里程 (km)';
+            } else {
+                currentVal = document.getElementById('statTime').innerText;
+                label = '请输入有效时间 (h)';
+            }
+
+            const newVal = prompt(label + '：', currentVal);
+            if (newVal !== null && newVal.trim() !== '') {
+                const trimmed = newVal.trim();
+                if (type === 'count') {
+                    document.getElementById('statCount').innerText = trimmed;
+                } else if (type === 'distance') {
+                    document.getElementById('statDistance').innerText = trimmed;
+                    currentDistance = parseFloat(trimmed) || 8.18;
+                } else if (type === 'time') {
+                    document.getElementById('statTime').innerText = trimmed;
+                    currentTime = parseFloat(trimmed) || 1.09;
+                }
+            }
+        }
+
+        // 渲染 12月 记录（1次固定12月17日 + 4次随机日期）
+        function renderDecemberRecords() {
+            const records = [
+                {
+                    dateStr: '2026-12-17 16:20:35',
+                    dist: '2.06',
+                    time: '00:14:08',
+                    steps: 2062
+                }
+            ];
+
+            const usedDays = new Set([17]);
+            let sumDist = 2.06;
+            let sumSeconds = 14 * 60 + 8;
+
+            for (let i = 0; i < 4; i++) {
+                let day;
+                do {
+                    day = Math.floor(Math.random() * 16) + 1;
+                } while (usedDays.has(day));
+                usedDays.add(day);
+
+                const hour = Math.floor(Math.random() * 3) + 16;
+                const min = Math.floor(Math.random() * 60);
+                const sec = Math.floor(Math.random() * 60);
+                const hh = String(hour).padStart(2, '0');
+                const mm = String(min).padStart(2, '0');
+                const ss = String(sec).padStart(2, '0');
+                const dd = String(day).padStart(2, '0');
+
+                const distNum = +(1.98 + Math.random() * 0.12).toFixed(2);
+                const secTotal = Math.floor(13 * 60 + Math.random() * 110);
+                const m = Math.floor(secTotal / 60);
+                const s = secTotal % 60;
+                const timeStr = `00:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                const steps = Math.round(distNum * 1000);
+
+                sumDist += distNum;
+                sumSeconds += secTotal;
+
+                records.push({
+                    dateStr: `2026-12-${dd} ${hh}:${mm}:${ss}`,
+                    dist: distNum.toFixed(2),
+                    time: timeStr,
+                    steps: steps
+                });
+            }
+
+            records.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
+
+            const bodyEl = document.getElementById('dec2026Body');
+            bodyEl.innerHTML = records.map(r => `
+                <div class="record-item">
+                    <div class="record-top">
+                        <div class="run-icon">
+                            <svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>
+                        </div>
+                        <div class="record-name-time">阳光跑 ${r.dateStr}</div>
+                    </div>
+                    <div class="record-metrics">
+                        <div class="metric"><span class="flag-icon">⚑</span> ${r.dist}公里</div>
+                        <div class="metric"><span class="clock-icon">🕒</span> ${r.time}</div>
+                        <div class="metric"><span class="step-icon">👟</span> ${r.steps}步</div>
+                    </div>
+                </div>
+            `).join('');
+
+            // 若主页有效里程被修改，将差值体现到12月汇总中（保持5次记录明细与主页数据联动）
+            let displayDist = sumDist;
+            if (currentDistance && currentDistance !== 8.18) {
+                displayDist = currentDistance;
+            }
+            const totalMin = Math.floor(sumSeconds / 60);
+            const totalSec = sumSeconds % 60;
+            const totalHour = Math.floor(totalMin / 60);
+            const remMin = totalMin % 60;
+            let totalTimeStr = `${String(totalHour).padStart(2, '0')}:${String(remMin).padStart(2, '0')}:${String(totalSec).padStart(2, '0')}`;
+
+            document.getElementById('decTotalDist').innerText = displayDist.toFixed(2) + '公里';
+            document.getElementById('decTotalTime').innerText = totalTimeStr;
+        }
+
+        renderDecemberRecords();
+    </script>
+</body>
+</html>
